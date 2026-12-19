@@ -14,8 +14,13 @@ import {
   ClipboardList
 } from "lucide-react"
 
-export default function HomePage() {
+interface HomePageProps {
+  onGetStarted: () => void
+}
+
+export default function HomePage({ onGetStarted }: HomePageProps) {
   const [isScrolled, setIsScrolled] = useState(false)
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ""
 
   useEffect(() => {
     const handleScroll = () => {
@@ -56,7 +61,7 @@ export default function HomePage() {
 
             {/* Update Log */}
             <a
-              href="/updatelog.html"
+              href={`${basePath}/updatelog.html`}
               className="text-gray-700 hover:text-purple-600 transition flex items-center gap-1"
             >
               <ClipboardList className="w-4 h-4" />
@@ -64,7 +69,7 @@ export default function HomePage() {
             </a>
           </div>
 
-          <Button className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700">
+          <Button onClick={onGetStarted} className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700">
             Get Started
           </Button>
         </div>
@@ -91,13 +96,14 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
-            <Button className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-6 text-lg rounded-lg gap-2">
+            <Button onClick={onGetStarted} className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-8 py-6 text-lg rounded-lg gap-2">
               Start Chatting
               <ArrowRight className="w-5 h-5" />
             </Button>
 
             <Button
               variant="outline"
+              onClick={() => document.querySelector("#features")?.scrollIntoView({ behavior: "smooth" })}
               className="border-2 border-purple-300 text-purple-700 hover:bg-purple-50 px-8 py-6 text-lg rounded-lg"
             >
               Learn More
@@ -245,7 +251,7 @@ export default function HomePage() {
             Join Henry Squad AI and unlock your potential with AI-powered assistance.
           </p>
 
-          <Button className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-6 text-lg font-semibold rounded-lg gap-2">
+          <Button onClick={onGetStarted} className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-6 text-lg font-semibold rounded-lg gap-2">
             Get Started Now
             <ArrowRight className="w-5 h-5" />
           </Button>
@@ -269,7 +275,7 @@ export default function HomePage() {
               <h4 className="font-semibold mb-4">Product</h4>
               <ul className="space-y-2 text-gray-400">
                 <li><a href="#features" className="hover:text-white transition">Features</a></li>
-                <li><a href="/updatelog.html" className="hover:text-white transition">Update Log</a></li>
+                  <li><a href={`${basePath}/updatelog.html`} className="hover:text-white transition">Update Log</a></li>
                 <li><a href="#" className="hover:text-white transition">Pricing</a></li>
               </ul>
             </div>
@@ -298,7 +304,7 @@ export default function HomePage() {
             </p>
 
             <a
-              href="https://github.com/swabnitzHD/HenrySquadAI"
+              href="https://github.com/henrysquad06-byte/HenrySquadAI"
               target="_blank"
               rel="noopener noreferrer"
             >

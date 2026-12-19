@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
 import LoginPage from "@/components/auth/LoginPage"
 import ChatInterface from "@/components/chat/ChatInterface"
 import HomePage from "@/components/HomePage"
@@ -10,42 +9,30 @@ export default function Home() {
   const [user, setUser] = useState<{ userId: string; username: string; role: string } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [showHome, setShowHome] = useState(true)
-  const router = useRouter()
 
   useEffect(() => {
-    checkAuth()
+    const savedUser = sessionStorage.getItem("henry-squad-user")
+    if (savedUser) {
+      try {
+        setUser(JSON.parse(savedUser))
+        setShowHome(false)
+      } catch {
+        sessionStorage.removeItem("henry-squad-user")
+      }
+    }
+    setIsLoading(false)
   }, [])
 
-  const checkAuth = async () => {
-    try {
-      const response = await fetch("/api/auth/verify")
-      if (response.ok) {
-        const data = await response.json()
-        if (data.authenticated) {
-          setUser(data.user)
-          setShowHome(false)
-        }
-      }
-    } catch (error) {
-      console.error("Auth check failed:", error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   const handleLogin = (userData: { userId: string; username: string; role: string }) => {
+    sessionStorage.setItem("henry-squad-user", JSON.stringify(userData))
     setUser(userData)
     setShowHome(false)
   }
 
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" })
-      setUser(null)
-      setShowHome(true)
-    } catch (error) {
-      console.error("Logout error:", error)
-    }
+  const handleLogout = () => {
+    sessionStorage.removeItem("henry-squad-user")
+    setUser(null)
+    setShowHome(true)
   }
 
   if (isLoading) {
@@ -62,7 +49,7 @@ export default function Home() {
   }
 
   if (showHome && !user) {
-    return <HomePage />
+    return <HomePage onGetStarted={() => setShowHome(false)} />
   }
 
   return (

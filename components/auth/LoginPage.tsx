@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 
 interface LoginPageProps {
   onLogin: (user: { userId: string; username: string; role: string }) => void
+  onBackHome?: () => void
 }
 
 export default function LoginPage({ onLogin }: LoginPageProps) {
@@ -20,24 +21,24 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     setError("")
     setIsLoading(true)
 
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      })
+    await new Promise((resolve) => setTimeout(resolve, 300))
 
-      if (!response.ok) {
-        throw new Error("Invalid credentials")
-      }
+    const credentials =
+      (username === "henry" && password === "henry123") ||
+      (username === "editor" && password === "editor123")
 
-      const data = await response.json()
-      onLogin(data.user)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed")
-    } finally {
+    if (!credentials) {
+      setError("Invalid credentials")
       setIsLoading(false)
+      return
     }
+
+    onLogin({
+      userId: username === "henry" ? "user-1" : "user-2",
+      username,
+      role: username === "editor" ? "editor" : "user",
+    })
+    setIsLoading(false)
   }
 
   return (

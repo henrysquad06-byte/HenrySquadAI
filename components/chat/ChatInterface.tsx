@@ -55,42 +55,44 @@ export default function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     initializeSession()
   }, [])
 
-  const initializeSession = async () => {
-    try {
-      const response = await fetch("/api/chat/sessions")
-      if (response.ok) {
-        const data = await response.json()
-        setSessions(data.sessions)
-        if (data.sessions.length === 0) {
-          createNewSession()
-        } else {
-          setCurrentSessionId(data.sessions[0].id)
-          setMessages(data.sessions[0].messages)
+  const initializeSession = () => {
+    const savedSessions = localStorage.getItem("henry-squad-sessions")
+    if (savedSessions) {
+      try {
+        const parsed = JSON.parse(savedSessions)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSessions(parsed)
+          setCurrentSessionId(parsed[0].id)
+          setMessages(parsed[0].messages || [])
+          return
         }
+      } catch {
+        localStorage.removeItem("henry-squad-sessions")
       }
-    } catch (error) {
-      console.error("Failed to load sessions:", error)
-      createNewSession()
     }
+    createNewSession()
   }
 
-  const createNewSession = async () => {
-    try {
-      const response = await fetch("/api/chat/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: `Chat ${new Date().toLocaleTimeString()}` }),
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setSessions((prev) => [data.session, ...prev])
-        setCurrentSessionId(data.session.id)
-        setMessages([])
-      }
-    } catch (error) {
-      console.error("Failed to create session:", error)
+  const createNewSession = () => {
+    const session = {
+      id: `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: `Chat ${new Date().toLocaleTimeString()}`,
+      messages: [],
     }
+    setSessions((prev) => [session, ...prev])
+    setCurrentSessionId(session.id)
+    setMessages([])
   }
+
+  useEffect(() => {
+    if (sessions.length > 0) {
+      const savedSessions = sessions.map((session) =>
+        session.id === currentSessionId ? { ...session, messages } : session
+      )
+      setSessions(savedSessions)
+      localStorage.setItem("henry-squad-sessions", JSON.stringify(savedSessions))
+    }
+  }, [messages, currentSessionId])
 
   // Set up speech recognition once on mount
   useEffect(() => {
@@ -176,38 +178,28 @@ export default function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     if (!input.trim() || isGeneratingImage) return
 
     setIsGeneratingImage(true)
-    try {
-      const response = await fetch("/api/generate-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: input }),
-      })
+    await new Promise((resolve) => setTimeout(resolve, 600))
 
-      if (!response.ok) throw new Error("Image generation failed")
+    const safePrompt = input.replace(/[<>&]/g, "")
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#7c3aed"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="600" height="400" rx="24" fill="url(#g)"/><circle cx="300" cy="145" r="75" fill="#fff" opacity=".18"/><text x="300" y="150" text-anchor="middle" fill="white" font-family="Arial" font-size="38" font-weight="bold">Henry Squad AI</text><text x="300" y="215" text-anchor="middle" fill="white" font-family="Arial" font-size="20">${safePrompt.slice(0, 42)}</text></svg>`
+    const imageUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 
-      const data = await response.json()
-      if (data.imageUrl) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now().toString(),
-            role: "user",
-            content: input,
-          },
-          {
-            id: (Date.now() + 1).toString(),
-            role: "assistant",
-            content: "Here's your generated image:",
-            imageUrl: data.imageUrl,
-          },
-        ])
-        setInput("")
-      }
-    } catch (error) {
-      console.error("Image generation error:", error)
-    } finally {
-      setIsGeneratingImage(false)
-    }
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        role: "user",
+        content: input,
+      },
+      {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "Here's your generated demo image:",
+        imageUrl,
+      },
+    ])
+    setInput("")
+    setIsGeneratingImage(false)
   }
 
   const extractCodeBlock = (text: string): string | null => {
@@ -247,47 +239,37 @@ export default function ChatInterface({ user, onLogout }: ChatInterfaceProps) {
     setIsLoading(true)
     setInput("")
 
-    try {
-      const response = await fetch("/api/chat/message", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId: currentSessionId,
-          messages: updatedMessages.map(({ role, content }) => ({ role, content })),
-          userMessage: userMessage.content,
-        }),
-        signal: AbortSignal.timeout(30000),
-      })
+    await new Promise((resolve) => setTimeout(resolve, 500))
 
-      if (!response.ok) throw new Error(`API error: ${response.status}`)
+    const question = userMessage.content.toLowerCase()
+    let response: string
 
-      const data = await response.json()
-      if (!data?.content) throw new Error("Empty response")
-
-      const hasCodeBlock = /```[\s\S]*?```/.test(data.content)
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: data.content,
-          hasCodeBlock,
-        },
-      ])
-    } catch (err) {
-      console.error("Chat error:", err)
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: "I'm having a little trouble thinking right now. Can you try again?",
-        },
-      ])
-    } finally {
-      setIsLoading(false)
+    if (/\b(hello|hi|hey)\b/.test(question)) {
+      response = "Hi! I'm Henry Squad AI. What would you like to learn or create today?"
+    } else if (question.includes("code") || question.includes("javascript") || question.includes("python")) {
+      response =
+        "I can help with code ideas! Here is a simple JavaScript example:\n\n```javascript\nconst greeting = \"Hello, Henry Squad!\";\nconsole.log(greeting);\n```"
+    } else if (question.includes("time") || question.includes("date")) {
+      response = `The current time on this device is ${new Date().toLocaleTimeString()} and the date is ${new Date().toLocaleDateString()}.`
+    } else if (question.includes("who") && (question.includes("made") || question.includes("created"))) {
+      response = "Henry is the owner and creator of Henry Squad AI."
+    } else if (question.includes("image") || question.includes("picture")) {
+      response = "Type an image description in the box, then press the image button. This static demo can create a custom artwork card."
+    } else {
+      response =
+        "That's a great question! This GitHub Pages demo works locally in your browser, so I can't reach a live AI service yet. Try asking about code, time, date, or how to use the app."
     }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: response,
+        hasCodeBlock: /```[\s\S]*?```/.test(response),
+      },
+    ])
+    setIsLoading(false)
   }
 
   const deleteSession = async (sessionId: string) => {
