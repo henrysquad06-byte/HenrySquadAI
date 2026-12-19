@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-95.6%25-blue)](https://www.typescriptlang.org/)
 [![CSS](https://img.shields.io/badge/CSS-4%25-1572B6)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 [![JavaScript](https://img.shields.io/badge/JavaScript-0.4%25-F7DF1E)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![html](https://img.shields.io/badge/html-0.4%25-F7DF1E)](https://developer.mozilla.org/en-US/docs/Web/html)
+[![html](https://img.shields.io/badge/html-1.73%25-F7DF1E)](https://developer.mozilla.org/en-US/docs/Web/html)
 
 ## Overview
 
